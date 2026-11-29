@@ -167,6 +167,17 @@ async function tick(li, raw) {
   finally { busy--; }
 }
 loadTodo(); setInterval(loadTodo, 60 * 1000);
+
+// self-update: refetch this page past the cache every 5 min; reload when the code changed
+let me;
+async function checkUpdate() {
+  try {
+    const html = await (await fetch(location.pathname, { cache: 'reload' })).text();
+    if (me === undefined) me = html;
+    else if (html !== me && !busy && !s.running) location.reload();
+  } catch (e) {}
+}
+checkUpdate(); setInterval(checkUpdate, 5 * 60 * 1000);
 </script>
 </body>
 </html>
