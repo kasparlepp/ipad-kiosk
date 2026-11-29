@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0b0c">
+<title>Focus</title>
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root { --bg:#0b0b0c; --fg:#ececec; --dim:#6b6b70; --focus:#e8a33d; --break:#4fb39a; --line:#232326; }
+  * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,system-ui,sans-serif; overflow:hidden; }
+  main { display:grid; grid-template-columns:1.1fr 1fr; height:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  @media (orientation:portrait) { main { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } }
+  #timer { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; }
+  #ring { position:relative; width:62vmin; height:62vmin; }
+  #ring svg { width:100%; height:100%; transform:rotate(-90deg); }
+  #ring circle { fill:none; stroke-width:3; }
+  #track { stroke:var(--line); }
+  #arc { stroke:var(--focus); stroke-linecap:round; transition:stroke-dashoffset 1s linear, stroke .4s; }
+  #clock { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #time { font-size:15vmin; font-weight:200; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  #phase { font-size:2.6vmin; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); margin-top:1vmin; }
+  #dots { display:flex; gap:1.4vmin; }
+  #dots i { width:1.4vmin; height:1.4vmin; border-radius:50%; background:var(--line); }
+  #dots i.on { background:var(--focus); }
+  .paused #time { opacity:.45; }
+  #todo { border-left:1px solid var(--line); padding:6vmin 5vmin; overflow-y:auto; }
+  @media (orientation:portrait) { #todo { border-left:0; border-top:1px solid var(--line); } }
+  #todo h2 { margin:0 0 3vmin; font-size:2.6vmin; font-weight:500; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); }
+  #todo ul { list-style:none; margin:0; padding:0; }
+  #todo li { font-size:3.4vmin; line-height:1.3; padding:1.8vmin 0; border-bottom:1px solid var(--line); display:flex; gap:2vmin; }
+  #todo li::before { content:""; flex:none; width:2.4vmin; height:2.4vmin; margin-top:.6vmin; border:2px solid var(--dim); border-radius:50%; }
+  #todo li.sec { border:0; padding:3vmin 0 .5vmin; font-size:2.2vmin; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
+  #todo li.sec::before { display:none; }
+  #todo .msg { color:var(--dim); font-size:2.6vmin; }
+</style>
+</head>
+<body>
+<main>
+  <section id="timer">
+    <div id="ring">
+      <svg viewBox="0 0 100 100"><circle id="track" cx="50" cy="50" r="47"/><circle id="arc" cx="50" cy="50" r="47"/></svg>
+      <div id="clock"><div id="time">50:00</div><div id="phase">focus</div></div>
+    </div>
+    <div id="dots"><i></i><i></i><i></i><i></i></div>
+  </section>
+  <section id="todo"><h2>To do</h2><ul id="list"><li class="msg">…</li></ul></section>
+</main>
+<script>
+// ---- config ----
+const FOCUS = 50 * 60, BREAK = 10 * 60;
+const REPO = 'kasparlepp/todo', FILE = 'todo.md';
+
+// ---- token: arrives once via #t=..., then lives in localStorage ----
+const m = location.hash.match(/t=([\w]+)/);
+if (m) { localStorage.token = m[1]; history.replaceState(null, '', location.pathname); }
+
+// ---- timer: state = {phase, running, endsAt | left, done} persisted so reloads survive ----
+const C = 2 * Math.PI * 47, arc = document.getElementById('arc');
+arc.style.strokeDasharray = C;
+let s = JSON.parse(localStorage.timer || 'null') || { phase: 'focus', running: false, left: FOCUS, done: 0 };
+const save = () => localStorage.timer = JSON.stringify(s);
+const total = () => s.phase === 'focus' ? FOCUS : BREAK;
+const left = () => s.running ? Math.max(0, Math.round((s.endsAt - Date.now()) / 1000)) : s.left;
+
+let audio;
+function chime() {
+  if (!audio) return;
+  [0, .35, .7].forEach((t, i) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = s.phase === 'focus' ? [660, 880, 990][i] : [990, 880, 660][i];
+    g.gain.setValueAtTime(.0001, audio.currentTime + t);
+    g.gain.exponentialRampToValueAtTime(.3, audio.currentTime + t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + t + .6);
+    o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .7);
+  });
+}
+
+function render() {
+  const l = left();
+  if (s.running && l === 0) {           // phase over: flip and keep running
+    if (s.phase === 'focus') s.done = (s.done + 1) % 4;
+    s.phase = s.phase === 'focus' ? 'break' : 'focus';
+    s.endsAt = Date.now() + total() * 1000; save(); chime(); return render();
+  }
+  document.getElementById('time').textContent = String(Math.floor(l / 60)).padStart(2, '0') + ':' + String(l % 60).padStart(2, '0');
+  document.getElementById('phase').textContent = s.running ? s.phase : s.phase + ' · paused';
+  const col = s.phase === 'focus' ? 'var(--focus)' : 'var(--break)';
+  arc.style.stroke = col;
+  arc.style.strokeDashoffset = C * (1 - l / total());
+  document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', i < s.done));
+  document.body.classList.toggle('paused', !s.running);
+}
+
+// tap ring: start/pause. long-press ring (1s): reset to fresh focus.
+let press;
+const ring = document.getElementById('ring');
+ring.addEventListener('pointerdown', () => { press = setTimeout(() => { press = null;
+  s = { phase: 'focus', running: false, left: FOCUS, done: 0 }; save(); render(); }, 1000); });
+ring.addEventListener('pointerup', () => {
+  if (!press) return; clearTimeout(press);
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (s.running) { s.left = left(); s.running = false; }
+  else { s.endsAt = Date.now() + s.left * 1000; s.running = true; }
+  save(); render(); wake();
+});
+setInterval(render, 1000); render();
+
+// keep the screen on where supported
+async function wake() { try { await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake());
+wake();
+
+// ---- to-do: "- [ ] item" lines from todo.md in a private repo; "## Heading" = section ----
+const list = document.getElementById('list');
+async function loadTodo() {
+  if (!localStorage.token) { list.innerHTML = '<li class="msg">Not connected yet.</li>'; return; }
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE}`, {
+      headers: { Authorization: 'Bearer ' + localStorage.token, Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+    if (!r.ok) throw r.status;
+    const items = (await r.text()).split('\n').map(l => {
+      let x;
+      if ((x = l.match(/^##+\s+(.+)/))) return ['sec', x[1]];
+      if ((x = l.match(/^\s*[-*]\s+\[ \]\s+(.+)/))) return ['', x[1]];
+    }).filter(Boolean);
+    list.replaceChildren(...items.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+    if (!items.length) list.innerHTML = '<li class="msg">Nothing left.</li>';
+  } catch (e) { if (!list.children.length || list.firstChild.className === 'msg') list.innerHTML = `<li class="msg">Can't load (${e}).</li>`; }
+}
+loadTodo(); setInterval(loadTodo, 60 * 1000);
+</script>
+</body>
+</html>
