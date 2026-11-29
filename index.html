@@ -35,6 +35,10 @@
   #todo ul { list-style:none; margin:0; padding:0; }
   #todo li { font-size:3.4vmin; line-height:1.3; padding:1.8vmin 0; border-bottom:1px solid var(--line); display:flex; gap:2vmin; }
   #todo li::before { content:""; flex:none; width:2.4vmin; height:2.4vmin; margin-top:.6vmin; border:2px solid var(--dim); border-radius:50%; }
+  #todo li { cursor:pointer; transition:opacity .5s; }
+  #todo li.done { opacity:.35; text-decoration:line-through; }
+  #todo li.done::before { background:var(--break); border-color:var(--break); }
+  #todo li.err::before { border-color:#d9534f; }
   #todo li.sec { border:0; padding:3vmin 0 .5vmin; font-size:2.2vmin; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
   #todo li.sec::before, #todo li.msg::before { display:none; }
   #todo .msg { color:var(--dim); font-size:2.6vmin; }
@@ -126,12 +130,41 @@ async function loadTodo() {
     if (!r.ok) throw r.status;
     const items = (await r.text()).split('\n').map(l => {
       let x;
-      if ((x = l.match(/^##+\s+(.+)/))) return ['sec', x[1]];
-      if ((x = l.match(/^\s*[-*]\s+\[ \]\s+(.+)/))) return ['', x[1]];
+      if ((x = l.match(/^##+\s+(.+)/))) return ['sec', x[1], l];
+      if ((x = l.match(/^\s*[-*]\s+\[ \]\s+(.+)/))) return ['', x[1], l];
     }).filter(Boolean);
-    list.replaceChildren(...items.map(([c, t]) => { const li = document.createElement('li'); li.className = c; li.textContent = t; return li; }));
+    if (busy) return;   // don't redraw under a tick that's still saving
+    list.replaceChildren(...items.map(([c, t, raw]) => {
+      const li = document.createElement('li'); li.className = c; li.textContent = t;
+      if (!c) li.onclick = () => tick(li, raw);
+      return li;
+    }));
     if (!items.length) list.innerHTML = '<li class="msg">Nothing left.</li>';
   } catch (e) { if (!list.children.length || list.firstChild.className === 'msg') list.innerHTML = `<li class="msg">Can't load (${e}).</li>`; }
+}
+// tap an item: tick it, then delete its line from todo.md (one commit per tick)
+let busy = 0;
+const API = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+const b64enc = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+async function tick(li, raw) {
+  if (li.classList.contains('done')) return;
+  li.classList.add('done'); busy++;
+  const h = { Authorization: 'Bearer ' + localStorage.token, Accept: 'application/vnd.github+json' };
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {     // retry if the phone pushed meanwhile (409)
+      const cur = await (await fetch(API, { headers: h, cache: 'no-store' })).json();
+      const lines = b64dec(cur.content).split('\n'), i = lines.indexOf(raw);
+      if (i < 0) break;                                // already gone
+      lines.splice(i, 1);
+      const r = await fetch(API, { method: 'PUT', headers: h, body: JSON.stringify({
+        message: 'Done: ' + li.textContent, content: b64enc(lines.join('\n')), sha: cur.sha }) });
+      if (r.ok) break;
+      if (r.status !== 409) throw r.status;
+    }
+    setTimeout(() => li.remove(), 600);
+  } catch (e) { li.classList.remove('done'); li.classList.add('err'); }
+  finally { busy--; }
 }
 loadTodo(); setInterval(loadTodo, 60 * 1000);
 </script>
