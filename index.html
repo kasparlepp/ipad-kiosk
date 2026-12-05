@@ -13,7 +13,7 @@
   * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font-family:-apple-system,system-ui,sans-serif; overflow:hidden; }
-  main { display:grid; grid-template-columns:1.1fr 1fr; height:100%;
+  main { display:grid; min-width:0; grid-template-columns:1.1fr 1fr; height:100%;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   @media (orientation:portrait) { main { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } }
   #timer { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; }
@@ -42,9 +42,28 @@
   #todo li.sec { border:0; padding:3vmin 0 .5vmin; font-size:2.2vmin; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); }
   #todo li.sec::before, #todo li.msg::before { display:none; }
   #todo .msg { color:var(--dim); font-size:2.6vmin; }
+
+  /* ---- pages: swipe left for the verses ---- */
+  #pages { display:flex; height:100%; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  #pages::-webkit-scrollbar { display:none; }
+  #pages > * { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
+  #verses { background:#fbf9f4; color:#1a1814; font-family:"EB Garamond",Georgia,serif; font-size:1.85vmin; line-height:1.4;
+    padding:calc(env(safe-area-inset-top) + 3.2vmin) 4.5vmin 2.5vmin; overflow-y:auto; display:flex; flex-direction:column; }
+  #verses header { display:flex; align-items:center; gap:2.2vmin; border-bottom:1.5px solid #1a1814; padding-bottom:1.5vmin; margin-bottom:2.2vmin; }
+  #verses header svg { flex:none; width:3vmin; height:3vmin; fill:#9e2a1f; }
+  #verses h1 { flex:1; margin:0; font-weight:400; font-style:italic; font-size:2.9vmin; line-height:1.25; }
+  #verses .ref { font-size:1.3vmin; letter-spacing:.2em; text-transform:uppercase; color:#9e2a1f; white-space:nowrap; }
+  #verses .cols { column-count:2; column-gap:5vmin; column-rule:.5px solid #c9c2b2; }
+  #verses .bk { break-inside:avoid; margin-bottom:1.6vmin; }
+  #verses h3 { margin:0 0 .5vmin; font-weight:400; font-size:1.25vmin; letter-spacing:.22em; text-transform:uppercase; color:#9e2a1f; }
+  #verses p { margin:0 0 .9vmin; }
+  #verses b { font-weight:600; font-size:.82em; }
+  #verses sup { font-size:.6em; color:#8a8170; }
+  #verses footer { margin-top:auto; padding-top:1vmin; font-size:1.1vmin; letter-spacing:.15em; color:#8a8170; text-align:right; }
 </style>
 </head>
 <body>
+<div id="pages">
 <main>
   <section id="timer">
     <div id="ring">
@@ -55,6 +74,8 @@
   </section>
   <section id="todo"><h2>To do</h2><ul id="list"><li class="msg">…</li></ul></section>
 </main>
+<section id="verses"><header><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M22 0h12v22h22v12H34v22H22V34H0V22h22z"/></svg><h1>Sest keda Issand armastab, seda ta karistab, ta piitsutab iga poega, kelle ta vastu võtab.”</h1><span class="ref">Heebrealaste 12:6</span></header><div class="cols"><div class="bk"><h3>Joosua</h3><p><b>1:9</b> Eks ole mina sind käskinud: Ole vahva ja tugev! Ära kohku ja ära karda, sest Issand, su Jumal, on sinuga kõikjal, kuhu sa lähed!”</p></div><div class="bk"><h3>Õpetussõnad</h3><p><b>10:4</b> Laisk käsi toob vaesuse, aga virgad käed teevad rikkaks.</p><p><b>12:24</b> Kärmete käsi valitseb, aga laisk peab orjama.</p><p><b>27:17</b> Raud ihub rauda ja inimene ihub teist.</p></div><div class="bk"><h3>Matteuse</h3><p><b>26:41</b> Valvake ja palvetage, et te ei satuks kiusatusse! Vaim on küll valmis, aga liha on nõder.”</p></div><div class="bk"><h3>Rooma</h3><p><b>5:3–4</b> <sup>3</sup>Aga mitte ainult sellest, vaid me kiitleme ka viletsusest, teades, et viletsus toob kannatlikkuse, <sup>4</sup>kannatlikkus läbikatsutuse, läbikatsutus lootuse.</p><p><b>8:11</b> Kui nüüd teis elab selle Vaim, kes Jeesuse surnuist üles äratas, siis see, kes Kristuse surnuist üles äratas, teeb ka teie surelikud ihud elavaks oma Vaimu läbi, kes teis elab.</p><p><b>8:13</b> Sest kui te oma loomuse järgi elate, siis te surete; kui te aga Vaimu abil ihu teod suretate, siis te elate.</p></div><div class="bk"><h3>1. Korintose</h3><p><b>9:24–27</b> <sup>24</sup>Eks te tea, et kes võidu jooksevad, need jooksevad küll kõik, kuigi auhinna saab ainult üks? Jookske nõnda, et teie selle saate! <sup>25</sup>Ent iga võistleja on kasin kõiges; nemad küll selleks, et saada närtsivat pärga, aga meie, et saada närtsimatut. <sup>26</sup>Sellepärast ma jooksen, aga mitte nagu pimesi; ma võitlen, aga mitte nagu tuult pekstes, <sup>27</sup>vaid ma löön oma ihu ja teen ta oma orjaks, et muile jutlustades ma ise ei muutuks väärituks.</p><p><b>16:13</b> Valvake, seiske usus, olge mehised, saage tugevaks!</p></div><div class="bk"><h3>Galaatia</h3><p><b>5:24</b> Jeesuse Kristuse omad on lihaliku loomuse risti löönud koos kirgede ja himudega.</p></div><div class="bk"><h3>Efesose</h3><p><b>6:10–12</b> <sup>10</sup>Viimaks veel: saage vägevaks Issandas ja tema tugevuse jõus! <sup>11</sup>Pange ülle Jumala sõjavarustus, et te suudaksite seista kuradi salanõude vastu! <sup>12</sup>Meil ei tule ju võidelda inimestega, vaid meelevaldade ja võimudega, selle pimeduse maailma valitsejatega, kurjade taevaaluste vaimudega.</p></div><div class="bk"><h3>Kolossa</h3><p><b>3:5</b> Surmake nüüd need liikmed, mis on maa peal: hoorus, rüvedus, kirg, kuri himu ja ahnus, mis on ebajumalateenistus.</p></div><div class="bk"><h3>2. Timoteose</h3><p><b>1:7</b> Jumal ei ole meile ju andnud arguse vaimu, vaid väe ja armastuse ja mõistlikkuse vaimu.</p><p><b>2:22</b> Põgene noorusea himude eest! Taotle õiglust, usku, armastust ja rahu nendega, kes Issandat appi hüüavad puhtast südamest!</p><p><b>4:7</b> Olen võidelnud head võitlemist, lõpetanud elujooksu, säilitanud usu.</p></div><div class="bk"><h3>Heebrealaste</h3><p><b>12:11</b> Ükski kasvatamine ei tundu samal hetkel olevat rõõm, vaid toob kurvastust; aga hiljem see annab õiguse rahuvilja neile, keda selle varal on harjutatud.</p></div><div class="bk"><h3>Jaakobuse</h3><p><b>4:7</b> Alistuge siis Jumalale! Pange vastu kuradile, siis ta põgeneb teie juurest.</p></div><div class="bk"><h3>1. Peetruse</h3><p><b>5:8–9</b> <sup>8</sup>Olge kained, valvake! Teie süüdistaja, kurat, käib ringi nagu möirgav lõvi, otsides, keda neelata. <sup>9</sup>Tema vastu seiske kindlalt usus, teades, et neidsamu kannatusi on pandud kogema kogu kristlaskond maailmas.</p></div></div><footer>Piibel 1997 · piibel.net</footer></section>
+</div>
 <script>
 // ---- config ----
 const FOCUS = 50 * 60, BREAK = 10 * 60;
@@ -106,6 +127,7 @@ let press;
 const ring = document.getElementById('ring');
 ring.addEventListener('pointerdown', () => { press = setTimeout(() => { press = null;
   s = { phase: 'focus', running: false, left: FOCUS, done: 0 }; save(); render(); }, 1000); });
+ring.addEventListener('pointercancel', () => { clearTimeout(press); press = null; });   // a swipe started on the ring
 ring.addEventListener('pointerup', () => {
   if (!press) return; clearTimeout(press);
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
